@@ -1,0 +1,706 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Digital Twin Technology - Interactive Presentation</title>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            font-family: 'Arial', sans-serif;
+            background: #0a0a0f;
+            color: white;
+            overflow: hidden;
+        }
+
+        #canvas-container {
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            z-index: -1;
+        }
+
+        .presentation-container {
+            position: relative;
+            z-index: 10;
+            height: 100vh;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            padding: 40px;
+        }
+
+        .slide {
+            display: none;
+            text-align: center;
+            max-width: 1000px;
+            background: rgba(15, 15, 35, 0.85);
+            backdrop-filter: blur(20px);
+            border: 1px solid rgba(100, 200, 255, 0.3);
+            border-radius: 20px;
+            padding: 60px;
+            box-shadow: 0 20px 60px rgba(0, 150, 255, 0.3);
+        }
+
+        .slide.active {
+            display: block;
+            animation: slideIn 0.8s ease-out;
+        }
+
+        @keyframes slideIn {
+            from {
+                opacity: 0;
+                transform: translateY(30px) scale(0.95);
+            }
+            to {
+                opacity: 1;
+                transform: translateY(0) scale(1);
+            }
+        }
+
+        h1 {
+            font-size: 3.5rem;
+            background: linear-gradient(135deg, #00d4ff, #0099cc, #0066ff);
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
+            margin-bottom: 20px;
+            text-shadow: 0 0 30px rgba(0, 150, 255, 0.5);
+        }
+
+        h2 {
+            font-size: 2.8rem;
+            color: #00d4ff;
+            margin-bottom: 30px;
+            text-shadow: 0 0 20px rgba(0, 150, 255, 0.4);
+        }
+
+        h3 {
+            font-size: 2rem;
+            color: #66ccff;
+            margin-bottom: 20px;
+        }
+
+        .subtitle {
+            font-size: 1.5rem;
+            color: #cccccc;
+            margin-bottom: 40px;
+            font-weight: 300;
+        }
+
+        .content {
+            font-size: 1.3rem;
+            line-height: 1.8;
+            text-align: left;
+            color: #e0e0e0;
+        }
+
+        ul {
+            list-style: none;
+            padding: 0;
+        }
+
+        li {
+            margin: 15px 0;
+            padding: 15px 20px;
+            background: rgba(0, 150, 255, 0.1);
+            border-left: 4px solid #00d4ff;
+            border-radius: 8px;
+            transition: all 0.3s ease;
+        }
+
+        li:hover {
+            background: rgba(0, 150, 255, 0.2);
+            transform: translateX(10px);
+        }
+
+        .navigation {
+            position: fixed;
+            bottom: 30px;
+            left: 50%;
+            transform: translateX(-50%);
+            z-index: 20;
+            display: flex;
+            gap: 20px;
+        }
+
+        .nav-btn {
+            padding: 15px 25px;
+            background: rgba(0, 150, 255, 0.8);
+            color: white;
+            border: none;
+            border-radius: 50px;
+            cursor: pointer;
+            font-size: 1rem;
+            transition: all 0.3s ease;
+            backdrop-filter: blur(10px);
+            border: 1px solid rgba(100, 200, 255, 0.5);
+        }
+
+        .nav-btn:hover {
+            background: rgba(0, 150, 255, 1);
+            transform: scale(1.05);
+            box-shadow: 0 5px 20px rgba(0, 150, 255, 0.5);
+        }
+
+        .slide-counter {
+            position: fixed;
+            top: 30px;
+            right: 30px;
+            background: rgba(0, 150, 255, 0.8);
+            padding: 10px 20px;
+            border-radius: 30px;
+            font-size: 1rem;
+            backdrop-filter: blur(10px);
+        }
+
+        .diagram {
+            display: flex;
+            justify-content: space-around;
+            align-items: center;
+            margin: 40px 0;
+            flex-wrap: wrap;
+        }
+
+        .diagram-item {
+            background: rgba(0, 150, 255, 0.15);
+            padding: 20px;
+            border-radius: 15px;
+            margin: 10px;
+            border: 2px solid rgba(0, 150, 255, 0.3);
+            min-width: 150px;
+            transition: all 0.3s ease;
+        }
+
+        .diagram-item:hover {
+            transform: scale(1.05);
+            border-color: #00d4ff;
+            box-shadow: 0 10px 30px rgba(0, 150, 255, 0.4);
+        }
+
+        .stats {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
+            gap: 20px;
+            margin: 40px 0;
+        }
+
+        .stat-card {
+            background: linear-gradient(135deg, rgba(0, 150, 255, 0.2), rgba(0, 100, 200, 0.1));
+            padding: 30px;
+            border-radius: 15px;
+            border: 1px solid rgba(0, 150, 255, 0.3);
+            text-align: center;
+            transition: all 0.3s ease;
+        }
+
+        .stat-card:hover {
+            transform: translateY(-10px);
+            box-shadow: 0 15px 40px rgba(0, 150, 255, 0.3);
+        }
+
+        .stat-number {
+            font-size: 2.5rem;
+            font-weight: bold;
+            color: #00d4ff;
+            display: block;
+        }
+
+        .case-study {
+            background: rgba(0, 100, 200, 0.1);
+            padding: 30px;
+            border-radius: 15px;
+            margin: 20px 0;
+            border-left: 5px solid #00d4ff;
+        }
+
+        .twin-animation {
+            position: absolute;
+            top: 20px;
+            right: 20px;
+            width: 100px;
+            height: 100px;
+            border: 2px solid #00d4ff;
+            border-radius: 50%;
+            animation: pulse 2s infinite;
+        }
+
+        @keyframes pulse {
+            0%, 100% { transform: scale(1); opacity: 0.7; }
+            50% { transform: scale(1.1); opacity: 1; }
+        }
+
+        .floating-elements {
+            position: absolute;
+            width: 100%;
+            height: 100%;
+            pointer-events: none;
+        }
+
+        .floating-element {
+            position: absolute;
+            width: 4px;
+            height: 4px;
+            background: #00d4ff;
+            border-radius: 50%;
+            animation: float 6s infinite linear;
+        }
+
+        @keyframes float {
+            from {
+                transform: translateY(100vh) translateX(0);
+            }
+            to {
+                transform: translateY(-100px) translateX(100px);
+            }
+        }
+    </style>
+</head>
+<body>
+    <div id="canvas-container"></div>
+    
+    <div class="floating-elements" id="floating-elements"></div>
+
+    <div class="slide-counter">
+        <span id="current-slide">1</span> / <span id="total-slides">20</span>
+    </div>
+
+    <div class="presentation-container">
+        <!-- Slide 1: Title -->
+        <div class="slide active">
+            <div class="twin-animation"></div>
+            <h1>Digital Twin Technology</h1>
+            <p class="subtitle">Shaping the Future of Business & Innovation</p>
+            <div class="diagram">
+                <div class="diagram-item">Physical World</div>
+                <div class="diagram-item" style="color: #00d4ff;">↔ Data Flow ↔</div>
+                <div class="diagram-item">Digital Twin</div>
+            </div>
+        </div>
+
+        <!-- Slide 2: Agenda -->
+        <div class="slide">
+            <h2>Agenda</h2>
+            <div class="content">
+                <ul>
+                    <li>Origin & History</li>
+                    <li>Technology & Components</li>
+                    <li>Global Adoption & Use Cases</li>
+                    <li>Business & Economic Impact</li>
+                    <li>Challenges & Future Trends</li>
+                    <li>Recommendations & Conclusion</li>
+                </ul>
+            </div>
+        </div>
+
+        <!-- Slide 3: Origin & History -->
+        <div class="slide">
+            <h2>Origin & History</h2>
+            <div class="content">
+                <ul>
+                    <li><strong>1960s</strong> – NASA used "mirroring" in Apollo missions to simulate spacecraft behavior</li>
+                    <li><strong>2002</strong> – Concept formally introduced by Dr. Michael Grieves (University of Michigan)</li>
+                    <li><strong>2010s</strong> – Rise of IoT, AI, and Cloud enabled large-scale digital twin adoption</li>
+                </ul>
+            </div>
+        </div>
+
+        <!-- Slide 4: Evolution Timeline -->
+        <div class="slide">
+            <h2>Evolution Timeline</h2>
+            <div class="diagram">
+                <div class="diagram-item">Simulation Models<br><small>Basic CAD + 3D modeling</small></div>
+                <div class="diagram-item">IoT Integration<br><small>Real-time data flow</small></div>
+                <div class="diagram-item">AI & ML<br><small>Predictive analytics</small></div>
+                <div class="diagram-item">Connected Ecosystems<br><small>Enterprise-wide twins</small></div>
+            </div>
+        </div>
+
+        <!-- Slide 5: What is a Digital Twin? -->
+        <div class="slide">
+            <h2>What is a Digital Twin?</h2>
+            <p class="subtitle">A virtual replica of a physical object, system, or process that updates in real time</p>
+            <div class="content">
+                <p style="text-align: center; font-size: 1.5rem; margin: 40px 0;">
+                    <strong>Core idea:</strong> "Living digital model" that mirrors real-world behavior
+                </p>
+                <div class="diagram">
+                    <div class="diagram-item">Physical Asset</div>
+                    <div class="diagram-item" style="color: #00d4ff;">↔ Data Flow ↔</div>
+                    <div class="diagram-item">Digital Twin</div>
+                    <div class="diagram-item" style="color: #00d4ff;">↔ Feedback Loop</div>
+                </div>
+            </div>
+        </div>
+
+        <!-- Slide 6: Core Components -->
+        <div class="slide">
+            <h2>Core Components</h2>
+            <div class="stats">
+                <div class="stat-card">
+                    <div class="stat-number">1</div>
+                    Physical Entity<br><small>Machine, building, patient, city</small>
+                </div>
+                <div class="stat-card">
+                    <div class="stat-number">2</div>
+                    IoT Sensors<br><small>Collect real-world data</small>
+                </div>
+                <div class="stat-card">
+                    <div class="stat-number">3</div>
+                    Data Integration<br><small>Cloud/edge platforms</small>
+                </div>
+                <div class="stat-card">
+                    <div class="stat-number">4</div>
+                    Analytics & AI/ML<br><small>Simulation & prediction</small>
+                </div>
+                <div class="stat-card">
+                    <div class="stat-number">5</div>
+                    Visualization<br><small>Dashboards, AR/VR</small>
+                </div>
+            </div>
+        </div>
+
+        <!-- Slide 7: Types of Digital Twins -->
+        <div class="slide">
+            <h2>Types of Digital Twins</h2>
+            <div class="content">
+                <ul>
+                    <li><strong>Component Twin:</strong> A single part (e.g., an engine turbine blade)</li>
+                    <li><strong>Asset Twin:</strong> An entire machine or piece of equipment</li>
+                    <li><strong>Process Twin:</strong> A manufacturing or workflow process</li>
+                    <li><strong>System/Enterprise Twin:</strong> An interconnected ecosystem</li>
+                </ul>
+            </div>
+        </div>
+
+        <!-- Slide 8: How It Works -->
+        <div class="slide">
+            <h2>How It Works</h2>
+            <div class="diagram">
+                <div class="diagram-item">Data Capture<br><small>IoT sensors collect real-time data</small></div>
+                <div class="diagram-item">Integration<br><small>Cloud/edge platforms process data</small></div>
+                <div class="diagram-item">Simulation<br><small>AI-driven modeling provides insights</small></div>
+                <div class="diagram-item">Feedback<br><small>Insights applied to physical world</small></div>
+            </div>
+        </div>
+
+        <!-- Slide 9: Global Adoption -->
+        <div class="slide">
+            <h2>Global Adoption Overview</h2>
+            <div class="stats">
+                <div class="stat-card">
+                    <div class="stat-number">$12B</div>
+                    Market Size 2023
+                </div>
+                <div class="stat-card">
+                    <div class="stat-number">$150B</div>
+                    Projected 2035
+                </div>
+                <div class="stat-card">
+                    <div class="stat-number">35%</div>
+                    CAGR Growth Rate
+                </div>
+            </div>
+            <p style="text-align: center; margin-top: 30px;">
+                <strong>Top Regions:</strong> US, Europe, China, Singapore
+            </p>
+        </div>
+
+        <!-- Slide 10: Industry Use Cases -->
+        <div class="slide">
+            <h2>Industry Use Cases</h2>
+            <div class="content">
+                <ul>
+                    <li><strong>Manufacturing:</strong> Predictive maintenance, quality control</li>
+                    <li><strong>Healthcare:</strong> Personalized medicine, patient twins</li>
+                    <li><strong>Automotive:</strong> Autonomous vehicle testing</li>
+                    <li><strong>Energy & Utilities:</strong> Grid optimization, wind farm monitoring</li>
+                    <li><strong>Smart Cities:</strong> Infrastructure planning, traffic optimization</li>
+                </ul>
+            </div>
+        </div>
+
+        <!-- Slide 11: Manufacturing Case Study -->
+        <div class="slide">
+            <h2>Case Study - Manufacturing</h2>
+            <div class="case-study">
+                <h3>Siemens</h3>
+                <p>Uses twins to simulate factory operations</p>
+                <p><strong>Result:</strong> Reduced downtime by 30%</p>
+            </div>
+            <div class="case-study">
+                <h3>General Electric</h3>
+                <p>Digital twins of jet engines</p>
+                <p><strong>Result:</strong> $1.5B in savings from predictive maintenance</p>
+            </div>
+        </div>
+
+        <!-- Slide 12: Healthcare Case Study -->
+        <div class="slide">
+            <h2>Case Study - Healthcare</h2>
+            <div class="case-study">
+                <h3>Philips & Dassault Systèmes</h3>
+                <p>Patient-specific heart models for personalized treatment</p>
+                <div class="stats" style="margin-top: 30px;">
+                    <div class="stat-card">Faster Diagnosis</div>
+                    <div class="stat-card">Safer Surgery</div>
+                    <div class="stat-card">Reduced Costs</div>
+                </div>
+            </div>
+        </div>
+
+        <!-- Slide 13: Smart Cities Case Study -->
+        <div class="slide">
+            <h2>Case Study - Smart Cities</h2>
+            <div class="case-study">
+                <h3>Singapore Virtual City Model</h3>
+                <p>A 3D twin of the entire city</p>
+                <ul style="margin-top: 20px;">
+                    <li>Urban planning optimization</li>
+                    <li>Energy efficiency monitoring</li>
+                    <li>Disaster management simulation</li>
+                </ul>
+                <p><strong>Result:</strong> Improved resource allocation & citizen services</p>
+            </div>
+        </div>
+
+        <!-- Slide 14: Business Impact -->
+        <div class="slide">
+            <h2>Business Impact</h2>
+            <div class="stats">
+                <div class="stat-card">
+                    Efficiency Gains<br><small>Optimized operations, reduced downtime</small>
+                </div>
+                <div class="stat-card">
+                    Cost Savings<br><small>Lower maintenance, energy optimization</small>
+                </div>
+                <div class="stat-card">
+                    Faster Innovation<br><small>Virtual testing before rollout</small>
+                </div>
+                <div class="stat-card">
+                    Customer Value<br><small>Personalized, data-driven services</small>
+                </div>
+            </div>
+        </div>
+
+        <!-- Slide 15: Economic Potential -->
+        <div class="slide">
+            <h2>Economic Potential</h2>
+            <div class="content">
+                <ul>
+                    <li><strong>Gartner:</strong> By 2027, 50% of large industrial companies will use digital twins</li>
+                    <li><strong>McKinsey:</strong> Trillions in global value creation by 2030</li>
+                    <li><strong>Automotive sector:</strong> 25% reduction in R&D costs</li>
+                </ul>
+            </div>
+        </div>
+
+        <!-- Slide 16: Challenges -->
+        <div class="slide">
+            <h2>Challenges & Risks</h2>
+            <div class="content">
+                <ul>
+                    <li><strong>High Costs:</strong> Initial setup and integration</li>
+                    <li><strong>Data Security:</strong> Risk of cyberattacks on IoT systems</li>
+                    <li><strong>Interoperability:</strong> Multiple platforms and standards</li>
+                    <li><strong>Scalability Issues:</strong> Moving from pilots to enterprise-wide rollout</li>
+                </ul>
+            </div>
+        </div>
+
+        <!-- Slide 17: Future Trends -->
+        <div class="slide">
+            <h2>Future Trends</h2>
+            <div class="content">
+                <ul>
+                    <li><strong>AI-driven Autonomous Twins:</strong> Self-learning models</li>
+                    <li><strong>Integration with Metaverse:</strong> Immersive digital replicas</li>
+                    <li><strong>Industry 5.0:</strong> Human-machine collaboration</li>
+                    <li><strong>Sustainability Focus:</strong> Carbon tracking, green optimization</li>
+                </ul>
+            </div>
+        </div>
+
+        <!-- Slide 18: Recommendations -->
+        <div class="slide">
+            <h2>Strategic Recommendations</h2>
+            <div class="content">
+                <ul>
+                    <li>Start with pilot projects in high-impact areas</li>
+                    <li>Build cross-industry partnerships</li>
+                    <li>Focus on data governance & security from the start</li>
+                    <li>Develop scalable roadmaps for enterprise rollout</li>
+                </ul>
+            </div>
+        </div>
+
+        <!-- Slide 19: Conclusion -->
+        <div class="slide">
+            <h2>Conclusion</h2>
+            <div class="content" style="text-align: center; font-size: 1.5rem;">
+                <p style="margin-bottom: 30px;"><strong>Digital Twins = The next evolution of digital transformation</strong></p>
+                <div class="stats">
+                    <div class="stat-card">Unlocks Efficiency</div>
+                    <div class="stat-card">Drives Innovation</div>
+                    <div class="stat-card">Enables Sustainability</div>
+                </div>
+                <p style="margin-top: 40px;">Positioned to reshape global business and industry</p>
+            </div>
+        </div>
+
+        <!-- Slide 20: Q&A -->
+        <div class="slide">
+            <h1>Q&A</h1>
+            <p class="subtitle">"Your questions drive the future of this discussion."</p>
+            <div style="margin-top: 60px; font-size: 3rem;">🤖 ↔ 💡</div>
+        </div>
+    </div>
+
+    <div class="navigation">
+        <button class="nav-btn" onclick="previousSlide()">← Previous</button>
+        <button class="nav-btn" onclick="nextSlide()">Next →</button>
+        <button class="nav-btn" onclick="toggleFullscreen()">⛶ Fullscreen</button>
+    </div>
+
+    <script>
+        // Three.js 3D Background Animation
+        let scene, camera, renderer, particles, geometry, material;
+
+        function initThreeJS() {
+            scene = new THREE.Scene();
+            camera = new THREE.PerspectiveCamera(75, window.innerWidth / window.innerHeight, 0.1, 1000);
+            renderer = new THREE.WebGLRenderer({ alpha: true });
+            renderer.setSize(window.innerWidth, window.innerHeight);
+            renderer.setClearColor(0x000000, 0);
+            document.getElementById('canvas-container').appendChild(renderer.domElement);
+
+            // Create particle system
+            geometry = new THREE.BufferGeometry();
+            const vertices = [];
+            const colors = [];
+
+            for (let i = 0; i < 2000; i++) {
+                vertices.push(
+                    (Math.random() - 0.5) * 2000,
+                    (Math.random() - 0.5) * 2000,
+                    (Math.random() - 0.5) * 2000
+                );
+                
+                colors.push(
+                    0,
+                    Math.random() * 0.8 + 0.2,
+                    Math.random() * 0.5 + 0.5
+                );
+            }
+
+            geometry.setAttribute('position', new THREE.Float32BufferAttribute(vertices, 3));
+            geometry.setAttribute('color', new THREE.Float32BufferAttribute(colors, 3));
+
+            material = new THREE.PointsMaterial({
+                size: 3,
+                vertexColors: true,
+                transparent: true,
+                opacity: 0.6
+            });
+
+            particles = new THREE.Points(geometry, material);
+            scene.add(particles);
+
+            camera.position.z = 500;
+
+            animate();
+        }
+
+        function animate() {
+            requestAnimationFrame(animate);
+
+            particles.rotation.x += 0.0005;
+            particles.rotation.y += 0.001;
+
+            // Animate particles
+            const positions = particles.geometry.attributes.position.array;
+            for (let i = 1; i < positions.length; i += 3) {
+                positions[i] += Math.sin((Date.now() * 0.001) + (i * 0.01)) * 0.1;
+            }
+            particles.geometry.attributes.position.needsUpdate = true;
+
+            renderer.render(scene, camera);
+        }
+
+        // Floating elements
+        function createFloatingElements() {
+            const container = document.getElementById('floating-elements');
+            for (let i = 0; i < 20; i++) {
+                const element = document.createElement('div');
+                element.className = 'floating-element';
+                element.style.left = Math.random() * 100 + '%';
+                element.style.animationDelay = Math.random() * 6 + 's';
+                element.style.animationDuration = (6 + Math.random() * 4) + 's';
+                container.appendChild(element);
+            }
+        }
+
+        // Slide navigation
+        let currentSlide = 0;
+        const slides = document.querySelectorAll('.slide');
+        const totalSlides = slides.length;
+
+        function showSlide(n) {
+            slides[currentSlide].classList.remove('active');
+            currentSlide = (n + totalSlides) % totalSlides;
+            slides[currentSlide].classList.add('active');
+            document.getElementById('current-slide').textContent = currentSlide + 1;
+        }
+
+        function nextSlide() {
+            showSlide(currentSlide + 1);
+        }
+
+        function previousSlide() {
+            showSlide(currentSlide - 1);
+        }
+
+        function toggleFullscreen() {
+            if (!document.fullscreenElement) {
+                document.documentElement.requestFullscreen();
+            } else {
+                document.exitFullscreen();
+            }
+        }
+
+        // Keyboard navigation
+        document.addEventListener('keydown', (e) => {
+            if (e.key === 'ArrowRight' || e.key === ' ') {
+                nextSlide();
+            } else if (e.key === 'ArrowLeft') {
+                previousSlide();
+            } else if (e.key === 'f' || e.key === 'F') {
+                toggleFullscreen();
+            }
+        });
+
+        // Window resize handler
+        window.addEventListener('resize', () => {
+            if (camera && renderer) {
+                camera.aspect = window.innerWidth / window.innerHeight;
+                camera.updateProjectionMatrix();
+                renderer.setSize(window.innerWidth, window.innerHeight);
+            }
+        });
+
+        // Initialize
+        document.addEventListener('DOMContentLoaded', () => {
+            document.getElementById('total-slides').textContent = totalSlides;
+            initThreeJS();
+            createFloatingElements();
+        });
+    </script>
+</body>
+</html>
